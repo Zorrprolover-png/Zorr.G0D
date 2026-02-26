@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Simple Florr.io Clone</title>
+  <style>
+    body { margin: 0; background: #222; overflow: hidden; }
+    canvas { background: #333; display: block; margin: auto; }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+canvas.width = 800;
+canvas.height = 600;
+
+// Player
+let player = { x:400, y:300, size:15, color:'#00FFAA', health:100 };
+
+// Track mouse
+let mouse = { x:400, y:300 };
+canvas.addEventListener('mousemove', e => {
+  mouse.x = e.clientX - canvas.offsetLeft;
+  mouse.y = e.clientY - canvas.offsetTop;
+});
+
+// Petals collectible
+let petals = [];
+function spawnPetal() {
+  petals.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    size:8,
+    color:'#FFEE00'
+  });
+}
+
+// Enemies
+let enemies = [];
+function spawnEnemy() {
+  enemies.push({
+    x: Math.random()*canvas.width,
+    y: Math.random()*canvas.height,
+    size:12,
+    color:'#FF4444',
+    speed:1 + Math.random()
+  });
+}
+
+// Game loop
+function update() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Move player toward mouse
+  let dx = mouse.x - player.x;
+  let dy = mouse.y - player.y;
+  player.x += dx * 0.05;
+  player.y += dy * 0.05;
+
+  // Draw player
+  ctx.fillStyle = player.color;
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.size, 0, Math.PI*2);
+  ctx.fill();
+
+  // Petal interaction
+  for (let i = petals.length-1; i >= 0; i--) {
+    let p = petals[i];
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+
+    let dist = Math.hypot(player.x - p.x, player.y - p.y);
+    if (dist < player.size + p.size) {
+      petals.splice(i,1);
+      player.size += 1; // grow when collecting
+    }
+  }
+
+  // Enemies
+  enemies.forEach(e => {
+    let ex = e.x - player.x;
+    let ey = e.y - player.y;
+    let dist = Math.hypot(ex, ey);
+    e.x -= (ex / dist) * e.speed;
+    e.y -= (ey / dist) * e.speed;
+
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.size, 0, Math.PI*2);
+    ctx.fill();
+
+    if (dist < player.size + e.size) {
+      player.health -= 0.5; // hit damage
+    }
+  });
+
+  // HUD
+  ctx.fillStyle = '#FFF';
+  ctx.fillText('Health: ' + Math.max(0, Math.floor(player.health)), 10, 20);
+  ctx.fillText('Size: ' + player.size, 10, 40);
+
+  requestAnimationFrame(update);
+}
+
+// Start game
+for (let i=0; i<5; i++) spawnPetal();
+for (let i=0; i<3; i++) spawnEnemy();
+update();
+
+// Spawn more over time
+setInterval(spawnPetal, 3000);
+setInterval(spawnEnemy, 5000);
+
+</script>
+</body>
+</html>
